@@ -125,10 +125,11 @@ module.exports = class TrmnlCompanionApp extends Homey.App {
     if (!this.api) return;
     const url = this.homey.settings.get('push_url');
     if (!url) return;
+    // Stamped before sending: a refused push, or a change during a slow one, still waits the full gap.
+    this.lastPushAt = Date.now();
     try {
       const snapshot = await fetchSnapshot(this.api);
       await pushSnapshot(url, snapshot);
-      this.lastPushAt = Date.now();
       this.log(`push OK ${snapshot.devices.length} devices`);
     } catch (err) {
       this.error('push failed:', err.message);

@@ -79,3 +79,19 @@ test('drops a waiting change push when the timed push sends first', async (t) =>
 
   assert.equal(fetchStub.mock.callCount(), 1);
 });
+
+test('waits a minute after a refused push before a change push', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 10 * MINUTE });
+  const fetchStub = t.mock.method(global, 'fetch', async () => ({ ok: false, status: 429 }));
+  settings.push_on_change = true;
+  t.after(() => { delete settings.push_on_change; });
+  const app = startedApp();
+  app.error = () => {};
+
+  await app.push();
+  app.scheduleChangePush();
+  t.mock.timers.tick(MINUTE - 1000);
+  await flushPush();
+
+  assert.equal(fetchStub.mock.callCount(), 1);
+});

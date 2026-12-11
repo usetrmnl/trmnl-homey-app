@@ -84,12 +84,17 @@ const snapshot = {
   })),
 };
 
-// Top-level keys serve the native endpoint; the merge_variables copy serves the
-// private-plugin endpoint. One body works against either PUSH_URL.
+// Same body as lib/pusher.js: the native plugin reads only these device fields once a device has
+// capabilities; a private plugin reads merge_variables. No URL global is assumed in HomeyScript.
+const nativeEndpoint = /\/api\/plugin_settings\/[^/?#]+\/data\/?(?:[?#]|$)/.test(PUSH_URL);
+const compactDevice = ({ name, zone, klass, available, capabilities }) => ({ name, zone, klass, available, capabilities });
+const body = nativeEndpoint
+  ? { ...snapshot, devices: snapshot.devices.map(compactDevice) }
+  : { ...snapshot, merge_variables: snapshot };
 const res = await fetch(PUSH_URL, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ ...snapshot, merge_variables: snapshot }),
+  body: JSON.stringify(body),
 });
 
 log(`TRMNL push -> HTTP ${res.status}, ${snapshot.devices.length} devices`);

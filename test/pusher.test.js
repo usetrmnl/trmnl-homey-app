@@ -53,3 +53,28 @@ test('raises on a rejected push so the caller can report it', async () => {
     await assert.rejects(() => pushSnapshot('https://trmnl.test/data', snapshot), /HTTP 413/);
   });
 });
+
+const fullDevice = {
+  name: 'Oven', zone: 'Kitchen', klass: 'oven', available: true,
+  power: 2400, temperature: null, humidity: null, wind: null, energy: null,
+  titles: { power: 'Power' }, on: true, alarms: [],
+  capabilities: { onoff: { value: true }, measure_power: { value: 2400, title: 'Power' } },
+};
+const fullSnapshot = { source: 'companion', zone_names: { z1: 'Kitchen' }, devices: [fullDevice] };
+const pluginDataUrl = 'https://trmnl.com/api/plugin_settings/0b8c-uuid/data';
+
+test('sends the TRMNL plugin endpoint only the fields it reads, once', async () => {
+  const { calls, fetchStub } = recordingFetch();
+  await withFetch(fetchStub, () => pushSnapshot(pluginDataUrl, fullSnapshot));
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    source: 'companion',
+    zone_names: { z1: 'Kitchen' },
+    devices: [{ name: 'Oven', zone: 'Kitchen', klass: 'oven', available: true, capabilities: fullDevice.capabilities }],
+  });
+});
+
+test('sends any other endpoint the full snapshot, as a private plugin or a self-hosted server reads it', async () => {
+  const { calls, fetchStub } = recordingFetch();
+  await withFetch(fetchStub, () => pushSnapshot('https://trmnl.com/api/custom_plugins/0b8c-uuid', fullSnapshot));
+  assert.deepEqual(JSON.parse(calls[0].options.body), { ...fullSnapshot, merge_variables: fullSnapshot });
+});

@@ -37,5 +37,8 @@
   },
   "0.4.8": {
     "en": "New app store photo showing TRMNL X and TRMNL OG with your Homey at home."
+  },
+  "0.4.9": {
+    "en": "With push on change turned on, the app now waits a minute between pushes even when TRMNL turns one away. Before, it could retry every few seconds once the hourly push allowance ran out."
   }
 }

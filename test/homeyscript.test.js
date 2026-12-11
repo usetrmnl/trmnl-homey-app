@@ -7,8 +7,9 @@ const path = require('node:path');
 
 // HomeyScript wraps the file in an async function and hands it Homey, log and
 // fetch as globals, so running it means reproducing that wrapper.
-async function runScript() {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'homeyscript', 'push.js'), 'utf8');
+async function runScript(pushUrl = 'https://trmnl.com/api/plugin_settings/abc-123/data') {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'homeyscript', 'push.js'), 'utf8')
+    .replace(/^const PUSH_URL = .*$/m, `const PUSH_URL = '${pushUrl}';`);
   const calls = [];
   const Homey = {
     devices: {
@@ -57,8 +58,8 @@ test('the HomeyScript keeps Homey localized titles', async () => {
 // The two producers post the same shape, or a screen renders differently depending
 // on whether someone installed the app or pasted the script.
 test('the HomeyScript and the app produce the same device shape', async () => {
-  const { calls } = await runScript();
-  const scripted = JSON.parse(calls[0].options.body).devices[0];
+  const { calls } = await runScript('https://trmnl.com/api/custom_plugins/abc-123');
+  const scripted = JSON.parse(calls[0].options.body).merge_variables.devices[0];
   const { buildSnapshot } = require('../lib/snapshot');
   const built = buildSnapshot(
     { d1: { name: 'Floor lamp', zone: 'z1', class: 'light', available: true,
@@ -67,4 +68,16 @@ test('the HomeyScript and the app produce the same device shape', async () => {
   ).devices[0];
   assert.deepEqual(Object.keys(scripted).sort(), Object.keys(built).sort());
   assert.deepEqual(scripted.capabilities, built.capabilities);
+});
+
+test('the HomeyScript sends the native plugin only the fields it reads', async () => {
+  const { calls } = await runScript();
+  const body = JSON.parse(calls[0].options.body);
+  assert.deepEqual(Object.keys(body.devices[0]).sort(), ['available', 'capabilities', 'klass', 'name', 'zone']);
+});
+
+test('the HomeyScript sends a private plugin the full snapshot under merge_variables', async () => {
+  const { calls } = await runScript('https://trmnl.com/api/custom_plugins/abc-123');
+  const body = JSON.parse(calls[0].options.body);
+  assert.equal(body.merge_variables.devices[0].power, 11);
 });

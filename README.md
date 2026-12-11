@@ -31,8 +31,12 @@ the **Homey** plugin in TRMNL, where it is called the Push URL:
 https://trmnl.com/api/plugin_settings/<uuid>/data
 ```
 
-A private plugin on the Webhook strategy (`/api/custom_plugins/<uuid>`) accepts
-the same body, but that endpoint needs Developer Edition and caps the payload at
+To that URL the app sends each device's name, room, class, availability and
+capabilities, which is all the plugin reads. Any other URL gets the full snapshot,
+with the flat readings too, at the top level and again under `merge_variables`.
+
+A private plugin on the Webhook strategy (`/api/custom_plugins/<uuid>`) reads
+`merge_variables`, but that endpoint needs Developer Edition and caps the payload at
 2 kB, which about twenty devices already exceed. Use the native plugin.
 
 The settings page has a **Test push now** button and a diagnostics readout so

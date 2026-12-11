@@ -40,5 +40,8 @@
   },
   "0.4.9": {
     "en": "With push on change turned on, the app now waits a minute between pushes even when TRMNL turns one away. Before, it could retry every few seconds once the hourly push allowance ran out."
+  },
+  "0.4.10": {
+    "en": "Sends your TRMNL screen only the device details it shows, so each update is about a third of the size."
   }
 }
